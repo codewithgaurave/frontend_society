@@ -648,6 +648,7 @@ export default function MainCategoryPage() {
                   }}
                 >
                   {[
+                    "S.No.",
                     "Icon",
                     "Name",
                     "Description",
@@ -671,8 +672,14 @@ export default function MainCategoryPage() {
                 className="divide-y"
                 style={{ borderColor: themeColors.border }}
               >
-                {filteredMainCategories.map((c) => (
+                {filteredMainCategories.map((c, idx) => (
                   <tr key={c.id}>
+                    <td
+                      className="px-4 py-2 text-xs font-semibold"
+                      style={{ color: themeColors.text }}
+                    >
+                      {idx + 1}
+                    </td>
                     <td className="px-4 py-2">
                       <div className="flex flex-col items-center gap-1">
                         {c.icon ? (

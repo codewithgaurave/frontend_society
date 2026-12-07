@@ -271,6 +271,32 @@ export default function SliderManagementPage() {
     }
   };
 
+  const handleToggleActive = async (slider) => {
+    try {
+      const nextActive = !slider.isActive;
+      const res = await updateSlider(slider._id, { isActive: nextActive });
+      const updated = res?.slider || res?.data || res;
+      if (updated && updated._id) {
+        setSliders((prev) =>
+          (prev || []).map((s) => (s._id === slider._id ? updated : s))
+        );
+      } else {
+        setSliders((prev) =>
+          (prev || []).map((s) =>
+            s._id === slider._id ? { ...s, isActive: nextActive } : s
+          )
+        );
+      }
+      toast.success(
+        `Slider "${slider.title}" is now ${nextActive ? "Active" : "Inactive"}`
+      );
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.message || err?.message || "Failed to update slider status."
+      );
+    }
+  };
+
   // ===== UI STATES =====
   if (loading) {
     return (
@@ -416,6 +442,7 @@ export default function SliderManagementPage() {
                 }}
               >
                 {[
+                  "S.No.",
                   "Image",
                   "Title",
                   "Description",
@@ -440,8 +467,16 @@ export default function SliderManagementPage() {
               className="divide-y"
               style={{ borderColor: themeColors.border }}
             >
-              {filteredSliders.map((s) => (
+              {filteredSliders.map((s, idx) => (
                 <tr key={s._id}>
+                  {/* S.No. */}
+                  <td
+                    className="px-4 py-2 text-xs font-semibold"
+                    style={{ color: themeColors.text }}
+                  >
+                    {idx + 1}
+                  </td>
+
                   {/* Image */}
                   <td className="px-4 py-2">
                     <div className="h-14 w-24 rounded-md overflow-hidden border flex items-center justify-center text-[11px]"
@@ -568,6 +603,30 @@ export default function SliderManagementPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
+                        onClick={() => handleToggleActive(s)}
+                        className="px-2 py-1 rounded-md border inline-flex items-center gap-1 cursor-pointer"
+                        style={{
+                          borderColor: s.isActive ? themeColors.warning : themeColors.success,
+                          backgroundColor: (s.isActive ? themeColors.warning : themeColors.success) + "15",
+                          color: s.isActive ? themeColors.warning : themeColors.success,
+                        }}
+                        title={s.isActive ? "Mark Inactive" : "Mark Active"}
+                      >
+                        {s.isActive ? (
+                          <>
+                            <FaToggleOff className="text-[11px]" />
+                            <span className="text-[11px]">Inactivate</span>
+                          </>
+                        ) : (
+                          <>
+                            <FaToggleOn className="text-[11px]" />
+                            <span className="text-[11px]">Activate</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => handleEditClick(s)}
                         className="px-2 py-1 rounded-md border inline-flex items-center gap-1"
                         style={{
@@ -601,7 +660,7 @@ export default function SliderManagementPage() {
               {filteredSliders.length === 0 && (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={10}
                     className="px-4 py-8 text-center text-sm"
                     style={{ color: themeColors.text }}
                   >

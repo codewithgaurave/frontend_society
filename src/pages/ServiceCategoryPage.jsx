@@ -472,7 +472,7 @@ export default function ServiceCategoryPage() {
                     backgroundColor: themeColors.background + "30",
                   }}
                 >
-                  {["Icon", "Name", "Description", "Free Plan", "Created", "Updated", "Actions"].map(
+                  {["S.No.", "Icon", "Name", "Description", "Free Plan", "Created", "Updated", "Actions"].map(
                     (head) => (
                       <th
                         key={head}
@@ -489,8 +489,14 @@ export default function ServiceCategoryPage() {
                 className="divide-y"
                 style={{ borderColor: themeColors.border }}
               >
-                {paginatedCategories.map((c) => (
+                {paginatedCategories.map((c, idx) => (
                   <tr key={c._id || c.id}>
+                    <td
+                      className="px-4 py-2 text-xs font-semibold"
+                      style={{ color: themeColors.text }}
+                    >
+                      {(currentPage - 1) * ITEMS_PER_PAGE + idx + 1}
+                    </td>
                     <td className="px-4 py-2">
                       <div className="flex flex-col items-center gap-1">
                         {c.icon ? (
@@ -614,7 +620,7 @@ export default function ServiceCategoryPage() {
                 {filteredCategories.length === 0 && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={8}
                       className="px-4 py-8 text-center text-sm"
                       style={{ color: themeColors.text }}
                     >
