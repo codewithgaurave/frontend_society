@@ -12,6 +12,7 @@ import {
   FaUserShield,
   FaTools,
   FaArrowLeft,
+  FaDownload,
 } from "react-icons/fa";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -86,6 +87,71 @@ const EmployeeWiseUsersPage = () => {
   const serviceCount = filteredUsers.filter((u) => u.role === "society service").length;
 
   const currentEmployeeObj = employees.find((e) => e.empCode === selectedEmpCode);
+
+  const handleExportCsv = () => {
+    if (!filteredUsers || filteredUsers.length === 0) {
+      toast.error("No employee-wise data found to export");
+      return;
+    }
+
+    const headers = [
+      "S.No.",
+      "Employee Code",
+      "Employee Name",
+      "User Name",
+      "Registration ID",
+      "Role",
+      "Mobile",
+      "WhatsApp",
+      "Email",
+      "Active Plan",
+      "Address",
+      "City",
+      "State",
+      "Pincode",
+      "Onboarding Date",
+    ];
+
+    const escapeCsv = (val) =>
+      `"${String(val ?? "").replace(/"/g, '""')}"`;
+
+    const rows = filteredUsers.map((u, idx) => [
+      idx + 1,
+      escapeCsv(u.empCode || "N/A"),
+      escapeCsv(u.onboardedBy?.name || "Direct / Admin"),
+      escapeCsv(u.fullName || ""),
+      escapeCsv(u.registrationID || ""),
+      escapeCsv(u.role || ""),
+      escapeCsv(u.mobileNumber || ""),
+      escapeCsv(u.whatsappNumber || ""),
+      escapeCsv(u.email || ""),
+      escapeCsv(u.activePlan || "Free"),
+      escapeCsv(u.address || ""),
+      escapeCsv(u.city || ""),
+      escapeCsv(u.state || ""),
+      escapeCsv(u.pincode || ""),
+      escapeCsv(u.createdAtIST || (u.createdAt ? new Date(u.createdAt).toLocaleString() : "")),
+    ]);
+
+    const csvContent =
+      [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob(["\uFEFF" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    const empTag = selectedEmpCode ? selectedEmpCode : "all_employees";
+    link.setAttribute(
+      "download",
+      `employee_wise_users_${empTag}_${new Date().toISOString().slice(0, 10)}.csv`
+    );
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("Employee-wise CSV exported successfully!");
+  };
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -162,16 +228,27 @@ const EmployeeWiseUsersPage = () => {
           </select>
         </div>
 
-        {/* Search Input */}
-        <div className="relative w-full md:w-80">
-          <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search by User Name, Mobile, Reg ID..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white transition-all"
-          />
+        {/* Search Input + Export Button */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+          <div className="relative w-full sm:w-80">
+            <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search by User Name, Mobile, Reg ID..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white transition-all"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all shadow-sm whitespace-nowrap"
+            title="Export filtered employee-wise users to CSV/Excel"
+          >
+            <FaDownload className="text-xs" /> Export CSV
+          </button>
         </div>
       </div>
 
@@ -218,6 +295,7 @@ const EmployeeWiseUsersPage = () => {
             <table className="w-full text-left text-sm text-gray-600">
               <thead className="bg-gray-50 border-b border-gray-100 text-xs font-semibold uppercase text-gray-500">
                 <tr>
+                  <th className="py-4 px-4">S.No.</th>
                   <th className="py-4 px-6">Onboarded By</th>
                   <th className="py-4 px-6">User Info</th>
                   <th className="py-4 px-6">Reg ID</th>
@@ -229,8 +307,11 @@ const EmployeeWiseUsersPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filteredUsers.map((user) => (
+                {filteredUsers.map((user, idx) => (
                   <tr key={user._id} className="hover:bg-gray-50/50 transition-colors">
+                    <td className="py-4 px-4 text-xs font-semibold text-gray-700">
+                      {idx + 1}
+                    </td>
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.5 rounded-md">
