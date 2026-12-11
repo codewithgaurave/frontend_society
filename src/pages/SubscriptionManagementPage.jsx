@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { FaPlus, FaEdit, FaTrash, FaSearch, FaSyncAlt } from "react-icons/fa";
+import { FaPlus, FaEdit, FaTrash, FaSearch, FaSyncAlt, FaDownload } from "react-icons/fa";
 import { useTheme } from "../context/ThemeContext";
 import {
   listSubscriptions,
@@ -9,6 +9,7 @@ import {
   deleteSubscription,
 } from "../apis/subscriptions";
 import { listUsers } from "../apis/users";
+import { getAllEmployees } from "../apis/employees";
 import Swal from "sweetalert2";
 
 const fmtDate = (d) => {
@@ -28,6 +29,7 @@ const emptyForm = {
   price: 0,
   startDate: new Date().toISOString().split('T')[0],
   endDate: "",
+  empCode: "",
 };
 
 export default function SubscriptionManagementPage() {
@@ -35,12 +37,16 @@ export default function SubscriptionManagementPage() {
 
   const [subscriptions, setSubscriptions] = useState([]);
   const [users, setUsers] = useState([]);
+  const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
   const [filterPlan, setFilterPlan] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterEmpCode, setFilterEmpCode] = useState("all");
+  const [renewalDays, setRenewalDays] = useState("");
 
   const [form, setForm] = useState(emptyForm);
   const [mode, setMode] = useState("create");
@@ -51,12 +57,14 @@ export default function SubscriptionManagementPage() {
     try {
       setLoading(true);
       setError("");
-      const [subsList, usersList] = await Promise.all([
+      const [subsList, usersList, empList] = await Promise.all([
         listSubscriptions(),
-        listUsers()
+        listUsers(),
+        getAllEmployees().catch(() => []),
       ]);
       setSubscriptions(subsList || []);
       setUsers(usersList || []);
+      setEmployees(empList || []);
     } catch (err) {
       const msg = err?.response?.data?.message || err?.message || "Failed to load data.";
       setError(msg);
@@ -88,6 +96,7 @@ export default function SubscriptionManagementPage() {
       price: sub.price || 0,
       startDate: sub.startDate ? new Date(sub.startDate).toISOString().split('T')[0] : "",
       endDate: sub.endDate ? new Date(sub.endDate).toISOString().split('T')[0] : "",
+      empCode: sub.empCode || "",
     });
     setIsModalOpen(true);
   };
@@ -149,16 +158,84 @@ export default function SubscriptionManagementPage() {
     }
   };
 
+  // Employee subscription count map
+  const empSubCounts = useMemo(() => {
+    const counts = {};
+    (subscriptions || []).forEach((s) => {
+      if (s.empCode) {
+        counts[s.empCode] = (counts[s.empCode] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [subscriptions]);
+
   const filteredSubs = subscriptions.filter((sub) => {
     const searchLower = search.toLowerCase();
     const userName = sub.user?.fullName?.toLowerCase() || "";
     const userPhone = sub.user?.mobileNumber || "";
-    
-    const matchesSearch = userName.includes(searchLower) || userPhone.includes(searchLower);
-    const matchesPlan = filterPlan === "all" ? true : sub.plan === filterPlan;
+    const empCodeStr = (sub.empCode || "").toLowerCase();
+    const empNameStr = (sub.onboardedBy?.name || "").toLowerCase();
+    const statusStr = (sub.status || "").toLowerCase();
 
-    return matchesSearch && matchesPlan;
+    const matchesSearch =
+      userName.includes(searchLower) ||
+      userPhone.includes(searchLower) ||
+      empCodeStr.includes(searchLower) ||
+      empNameStr.includes(searchLower) ||
+      statusStr.includes(searchLower);
+
+    const matchesPlan = filterPlan === "all" ? true : sub.plan === filterPlan;
+    const matchesStatus = filterStatus === "all" ? true : statusStr === filterStatus;
+    const matchesEmp = filterEmpCode === "all" ? true : (sub.empCode || "") === filterEmpCode;
+
+    let matchesRenewalDays = true;
+    if (String(renewalDays).trim() !== "") {
+      const maxDays = Number(renewalDays);
+      if (!Number.isNaN(maxDays) && maxDays >= 0) {
+        if (!sub.endDate || sub.plan === "free") {
+          matchesRenewalDays = false;
+        } else {
+          const diffDays = Math.ceil((new Date(sub.endDate) - new Date()) / (1000 * 60 * 60 * 24));
+          matchesRenewalDays = diffDays >= 0 && diffDays <= maxDays;
+        }
+      }
+    }
+
+    return matchesSearch && matchesPlan && matchesStatus && matchesEmp && matchesRenewalDays;
   });
+
+  const handleExportCsv = () => {
+    if (!filteredSubs.length) {
+      toast.error("No subscriptions found to export");
+      return;
+    }
+    const headers = ["S.No.", "User Name", "Mobile", "Role", "Plan", "Price", "Status", "Employee Code", "Employee Name", "Start Date", "End Date"];
+    const escapeCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = filteredSubs.map((s, idx) => [
+      idx + 1,
+      escapeCsv(s.user?.fullName || "Unknown"),
+      escapeCsv(s.user?.mobileNumber || ""),
+      escapeCsv(s.userType || ""),
+      escapeCsv(s.plan || ""),
+      escapeCsv(s.price ?? 0),
+      escapeCsv(s.status || ""),
+      escapeCsv(s.empCode || "-"),
+      escapeCsv(s.onboardedBy?.name || "-"),
+      escapeCsv(fmtDate(s.startDate)),
+      escapeCsv(fmtDate(s.endDate)),
+    ]);
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `subscriptions_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("Subscriptions CSV exported!");
+  };
 
   return (
     <div className="p-4 md:p-6 lg:p-8 space-y-6" style={{ backgroundColor: themeColors.bgSecondary, minHeight: "100vh" }}>
@@ -177,6 +254,13 @@ export default function SubscriptionManagementPage() {
             Refresh
           </button>
           <button
+            onClick={handleExportCsv}
+            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition-all font-medium text-sm"
+          >
+            <FaDownload />
+            Export CSV
+          </button>
+          <button
             onClick={openCreateModal}
             className="flex items-center gap-2 px-4 py-2 text-white rounded-xl shadow-md transition-all font-medium text-sm hover:shadow-lg"
             style={{ backgroundColor: themeColors.primary }}
@@ -188,12 +272,12 @@ export default function SubscriptionManagementPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col md:flex-row gap-4">
-        <div className="relative flex-1">
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="relative lg:col-span-2">
           <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder="Search by User Name or Phone..."
+            placeholder="Search by User Name, Phone, Status, or Employee Code..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-11 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:border-transparent outline-none transition-all text-sm"
@@ -201,9 +285,19 @@ export default function SubscriptionManagementPage() {
           />
         </div>
         <select
+          value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value)}
+          className="px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 outline-none transition-all text-sm"
+        >
+          <option value="all">All Status</option>
+          <option value="active">Active</option>
+          <option value="expired">Expired</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <select
           value={filterPlan}
           onChange={(e) => setFilterPlan(e.target.value)}
-          className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 outline-none transition-all text-sm md:w-48"
+          className="px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 outline-none transition-all text-sm"
         >
           <option value="all">All Plans</option>
           <option value="free">Free</option>
@@ -213,6 +307,29 @@ export default function SubscriptionManagementPage() {
           <option value="premium">Premium</option>
           <option value="plus">Plus</option>
         </select>
+        <div className="flex gap-2">
+          <select
+            value={filterEmpCode}
+            onChange={(e) => setFilterEmpCode(e.target.value)}
+            className="flex-1 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 outline-none transition-all text-sm"
+          >
+            <option value="all">All Employees</option>
+            {employees.map((emp) => (
+              <option key={emp._id} value={emp.empCode}>
+                {emp.empCode} ({empSubCounts[emp.empCode] || 0})
+              </option>
+            ))}
+          </select>
+          <input
+            type="number"
+            min="0"
+            value={renewalDays}
+            onChange={(e) => setRenewalDays(e.target.value)}
+            placeholder="Days ≤"
+            title="Show plans expiring within N days (e.g. 3 or 5)"
+            className="w-24 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none text-sm"
+          />
+        </div>
       </div>
 
       {/* Table */}
@@ -221,9 +338,11 @@ export default function SubscriptionManagementPage() {
           <table className="w-full text-left text-sm text-gray-600">
             <thead className="bg-gray-50/80 text-gray-700 uppercase font-semibold border-b border-gray-100 text-xs">
               <tr>
+                <th className="px-4 py-4">S.No.</th>
                 <th className="px-6 py-4">User</th>
                 <th className="px-6 py-4">Role</th>
                 <th className="px-6 py-4">Plan</th>
+                <th className="px-6 py-4">Employee Code</th>
                 <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">Dates</th>
                 <th className="px-6 py-4">Actions</th>
@@ -232,7 +351,7 @@ export default function SubscriptionManagementPage() {
             <tbody className="divide-y divide-gray-50">
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-8 text-center text-gray-500">
+                  <td colSpan="8" className="px-6 py-8 text-center text-gray-500">
                     <div className="flex flex-col items-center justify-center">
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2" style={{ borderColor: themeColors.primary }}></div>
                       <span className="mt-2 text-sm">Loading subscriptions...</span>
@@ -241,13 +360,14 @@ export default function SubscriptionManagementPage() {
                 </tr>
               ) : filteredSubs.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-8 text-center text-gray-500 bg-gray-50/30">
+                  <td colSpan="8" className="px-6 py-8 text-center text-gray-500 bg-gray-50/30">
                     No subscriptions found.
                   </td>
                 </tr>
               ) : (
-                filteredSubs.map((sub) => (
+                filteredSubs.map((sub, idx) => (
                   <tr key={sub._id} className="hover:bg-blue-50/30 transition-colors group">
+                    <td className="px-4 py-4 text-xs font-semibold text-gray-700">{idx + 1}</td>
                     <td className="px-6 py-4">
                       <div className="font-medium text-gray-800">{sub.user?.fullName || "Unknown"}</div>
                       <div className="text-xs text-gray-500 mt-1">{sub.user?.mobileNumber || ""}</div>
@@ -255,6 +375,20 @@ export default function SubscriptionManagementPage() {
                     <td className="px-6 py-4 capitalize">{sub.userType}</td>
                     <td className="px-6 py-4 capitalize font-semibold" style={{ color: themeColors.primary }}>
                       {sub.plan}
+                    </td>
+                    <td className="px-6 py-4">
+                      {sub.empCode ? (
+                        <div>
+                          <span className="font-mono text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.5 rounded-md">
+                            {sub.empCode}
+                          </span>
+                          {sub.onboardedBy?.name && (
+                            <div className="text-xs text-gray-500 mt-1">{sub.onboardedBy.name}</div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">-</span>
+                      )}
                     </td>
                     <td className="px-6 py-4">
                       <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${
@@ -413,6 +547,23 @@ export default function SubscriptionManagementPage() {
                     className="w-full px-4 py-2 border border-gray-300 rounded-xl outline-none text-sm"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Employee Code (Optional)</label>
+                <select
+                  name="empCode"
+                  value={form.empCode}
+                  onChange={handleFormChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-xl outline-none text-sm"
+                >
+                  <option value="">-- Direct / No Employee Code --</option>
+                  {employees.map((emp) => (
+                    <option key={emp._id} value={emp.empCode}>
+                      {emp.empCode} - {emp.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="pt-4 flex justify-end gap-3 border-t border-gray-100">
