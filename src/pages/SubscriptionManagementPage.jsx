@@ -325,9 +325,9 @@ export default function SubscriptionManagementPage() {
             min="0"
             value={renewalDays}
             onChange={(e) => setRenewalDays(e.target.value)}
-            placeholder="Days ≤"
+            placeholder="Renewal in Days (e.g. 3, 5)"
             title="Show plans expiring within N days (e.g. 3 or 5)"
-            className="w-24 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none text-sm"
+            className="w-44 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none text-sm"
           />
         </div>
       </div>
