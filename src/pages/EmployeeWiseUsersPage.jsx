@@ -27,6 +27,7 @@ const EmployeeWiseUsersPage = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedEmpCode, setSelectedEmpCode] = useState(initialEmpCode);
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
@@ -69,16 +70,29 @@ const EmployeeWiseUsersPage = () => {
     }
   };
 
-  // Filter users by search query
+  const getCategoryName = (u) =>
+    typeof u.serviceCategory === "object"
+      ? u.serviceCategory?.name || ""
+      : u.serviceCategory || "";
+
+  const categoryOptions = Array.from(
+    new Set(users.map(getCategoryName).filter(Boolean))
+  ).sort();
+
+  // Filter users by search query & category
   const filteredUsers = users.filter((u) => {
     const q = searchQuery.toLowerCase();
-    return (
+    const catName = getCategoryName(u);
+    const matchesSearch =
+      !q ||
       u.fullName?.toLowerCase().includes(q) ||
       u.mobileNumber?.toString().includes(q) ||
       u.registrationID?.toLowerCase().includes(q) ||
       u.empCode?.toLowerCase().includes(q) ||
-      u.onboardedBy?.name?.toLowerCase().includes(q)
-    );
+      u.onboardedBy?.name?.toLowerCase().includes(q) ||
+      catName.toLowerCase().includes(q);
+    const matchesCategory = !selectedCategory || catName === selectedCategory;
+    return matchesSearch && matchesCategory;
   });
 
   // Calculate metrics
@@ -99,6 +113,7 @@ const EmployeeWiseUsersPage = () => {
       "Employee Code",
       "Employee Name",
       "User Name",
+      "Category",
       "Registration ID",
       "Role",
       "Mobile",
@@ -120,6 +135,7 @@ const EmployeeWiseUsersPage = () => {
       escapeCsv(u.empCode || "N/A"),
       escapeCsv(u.onboardedBy?.name || "Direct / Admin"),
       escapeCsv(u.fullName || ""),
+      escapeCsv(getCategoryName(u) || "-"),
       escapeCsv(u.registrationID || ""),
       escapeCsv(u.role || ""),
       escapeCsv(u.mobileNumber || ""),
@@ -208,8 +224,8 @@ const EmployeeWiseUsersPage = () => {
 
       {/* Filter and Search Bar */}
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
-        {/* Dropdown Filter by Employee */}
-        <div className="flex items-center gap-3 w-full md:w-auto">
+        {/* Dropdown Filter by Employee & Category */}
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
           <FaFilter className="text-gray-400" />
           <span className="text-sm font-semibold text-gray-700 whitespace-nowrap">
             Select Employee:
@@ -226,6 +242,19 @@ const EmployeeWiseUsersPage = () => {
               </option>
             ))}
           </select>
+
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white"
+          >
+            <option value="">-- All Categories --</option>
+            {categoryOptions.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Search Input + Export Button */}
@@ -234,7 +263,7 @@ const EmployeeWiseUsersPage = () => {
             <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Search by User Name, Mobile, Reg ID..."
+              placeholder="Search by Name, Category, Mobile, Reg ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white transition-all"
@@ -298,6 +327,7 @@ const EmployeeWiseUsersPage = () => {
                   <th className="py-4 px-4">S.No.</th>
                   <th className="py-4 px-6">Onboarded By</th>
                   <th className="py-4 px-6">User Info</th>
+                  <th className="py-4 px-6">Category</th>
                   <th className="py-4 px-6">Reg ID</th>
                   <th className="py-4 px-6">Role</th>
                   <th className="py-4 px-6">Contact / Mobile</th>
@@ -326,6 +356,15 @@ const EmployeeWiseUsersPage = () => {
                       <div className="font-semibold text-gray-900">{user.fullName}</div>
                       {user.email && (
                         <div className="text-xs text-gray-400">{user.email}</div>
+                      )}
+                    </td>
+                    <td className="py-4 px-6">
+                      {getCategoryName(user) ? (
+                        <span className="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          {getCategoryName(user)}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-gray-400">-</span>
                       )}
                     </td>
                     <td className="py-4 px-6 font-mono text-xs font-bold text-gray-700">
