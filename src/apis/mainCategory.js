@@ -22,11 +22,13 @@ export const createMainCategory = async ({
   name,
   description,
   serviceCategoryIds = [],
+  serialNumber = 0,
 }) => {
   const { data } = await http.post("/api/main-categories", {
     name,
     description,
     serviceCategoryIds,
+    serialNumber: Number(serialNumber) || 0,
   });
 
   // Expected: { message, mainCategory }
@@ -58,5 +60,13 @@ export const updateMainCategoryIconApi = async (mainCategoryId, formData) => {
 export const deleteMainCategory = async (mainCategoryId) => {
   const { data } = await http.delete(`/api/main-categories/${mainCategoryId}`);
   // Expected: { message, mainCategory }
+  return data;
+};
+
+// ADMIN: Reorder service categories inside a main category
+export const reorderMainCategoryServicesApi = async (mainCategoryId, serviceCategoryIds) => {
+  const { data } = await http.put(`/api/main-categories/${mainCategoryId}/reorder-services`, {
+    serviceCategoryIds,
+  });
   return data;
 };

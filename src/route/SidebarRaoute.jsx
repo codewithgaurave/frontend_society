@@ -14,6 +14,7 @@ import {
   FaUserCheck, // For Employee Onboardings
   FaThList,
   FaCommentAlt,
+  FaSortNumericDown,
 } from "react-icons/fa";
 
 const SocietyDashboard = lazy(() => import("../pages/SocietyDashboard"));
@@ -28,6 +29,9 @@ const EmployeeManagementPage = lazy(() =>
 );
 const EmployeeWiseUsersPage = lazy(() =>
   import("../pages/EmployeeWiseUsersPage")
+);
+const SequencingPage = lazy(() =>
+  import("../pages/SequencingPage")
 );
 const TatkalServicePage = lazy(() =>
   import("../pages/TatkalServicePage")
@@ -83,6 +87,12 @@ const routes = [
     component: MainCategoryPage,
     name: "Main Categories",
     icon: FaObjectGroup,
+  },
+  {
+    path: "/sequencing",
+    component: SequencingPage,
+    name: "Provider Sequencing",
+    icon: FaSortNumericDown,
   },
 
   {

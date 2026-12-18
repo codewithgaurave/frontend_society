@@ -1,5 +1,6 @@
 // src/pages/SocietyDashboard.jsx
 import { useMemo, useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
   FaUserFriends,
@@ -755,6 +756,64 @@ export default function SocietyDashboard() {
               {summary.offDutyWorkers}
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* Hoodly Employee Management Module (Direct Access) */}
+      <div
+        className="rounded-2xl border p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+        style={{
+          backgroundColor: themeColors.surface,
+          borderColor: themeColors.border,
+        }}
+      >
+        <div className="flex items-start gap-3">
+          <div
+            className="p-3 rounded-xl shrink-0"
+            style={{
+              backgroundColor: themeColors.primary + "18",
+              color: themeColors.primary,
+            }}
+          >
+            <FaUserTie className="text-xl" />
+          </div>
+          <div>
+            <h2
+              className="text-base md:text-lg font-bold"
+              style={{ color: themeColors.text }}
+            >
+              Hoodly Employee Management
+            </h2>
+            <p
+              className="text-xs md:text-sm opacity-75 mt-0.5"
+              style={{ color: themeColors.text }}
+            >
+              Yaha se aap directly Employees create/manage kar sakte hain aur Employee-wise onboarded users &amp; subscriptions dekh sakte hain.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            to="/employees"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs md:text-sm font-semibold transition-all hover:opacity-90"
+            style={{
+              backgroundColor: themeColors.primary,
+              color: themeColors.onPrimary,
+            }}
+          >
+            <FaUsersCog /> Create &amp; Manage Employees
+          </Link>
+          <Link
+            to="/employee-onboardings"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs md:text-sm font-semibold border transition-all hover:opacity-90"
+            style={{
+              backgroundColor: themeColors.background,
+              color: themeColors.text,
+              borderColor: themeColors.border,
+            }}
+          >
+            <FaUserTie /> Employee-Wise Users
+          </Link>
         </div>
       </div>
 
