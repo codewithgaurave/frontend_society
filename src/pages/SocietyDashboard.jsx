@@ -21,10 +21,12 @@ import {
   FaClock,
   FaMapMarkerAlt,
   FaExternalLinkAlt,
+  FaTable,
 } from "react-icons/fa";
 import { useTheme } from "../context/ThemeContext";
 import { listUsers, updateUserBlockStatus } from "../apis/users";
 import { toggleUserAvailabilityApi } from "../apis/availability";
+import EmployeeSheetModal from "../components/EmployeeSheetModal";
 
 // Removed dummy data arrays
 
@@ -189,6 +191,7 @@ export default function SocietyDashboard() {
 
 
   const [activeTab, setActiveTab] = useState("members"); // "members" | "workers" | "map"
+  const [isEmployeeSheetOpen, setIsEmployeeSheetOpen] = useState(false);
   const [mapSearch, setMapSearch] = useState("Lucknow, Uttar Pradesh, India");
   const [selectedMapTarget, setSelectedMapTarget] = useState(null);
 
@@ -582,7 +585,20 @@ export default function SocietyDashboard() {
             Society members aur workers ko ek hi jagah se manage karo.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setIsEmployeeSheetOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm self-start md:self-auto transition-all"
+        >
+          <FaTable /> Employee Sheet
+        </button>
       </div>
+
+      <EmployeeSheetModal
+        isOpen={isEmployeeSheetOpen}
+        onClose={() => setIsEmployeeSheetOpen(false)}
+        themeColors={themeColors}
+      />
 
       {/* Summary cards */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
