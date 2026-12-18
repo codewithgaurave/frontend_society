@@ -148,6 +148,8 @@ export default function SequencingPage() {
     setList(copy);
   };
 
+  const [dragIndex, setDragIndex] = useState(null);
+
   // Generic move-to-position helper (1-based)
   const moveToPosition = (list, setList, fromIndex, targetPosStr) => {
     const targetPos = parseInt(targetPosStr, 10);
@@ -387,7 +389,19 @@ export default function SequencingPage() {
                   </tr>
                 ) : (
                   orderedProviders.map((p, idx) => (
-                    <tr key={p._id || p.id}>
+                    <tr
+                      key={p._id || p.id}
+                      draggable
+                      onDragStart={() => setDragIndex(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (dragIndex !== null && dragIndex !== idx) {
+                          moveToPosition(orderedProviders, setOrderedProviders, dragIndex, idx + 1);
+                        }
+                        setDragIndex(null);
+                      }}
+                      className="cursor-grab active:cursor-grabbing hover:bg-black/[0.02]"
+                    >
                       <td className="px-3 py-2.5 font-bold text-xs" style={{ color: themeColors.primary }}>
                         #{idx + 1}
                       </td>
@@ -532,7 +546,19 @@ export default function SequencingPage() {
                   </tr>
                 ) : (
                   orderedServices.map((s, idx) => (
-                    <tr key={s._id || s.id}>
+                    <tr
+                      key={s._id || s.id}
+                      draggable
+                      onDragStart={() => setDragIndex(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (dragIndex !== null && dragIndex !== idx) {
+                          moveToPosition(orderedServices, setOrderedServices, dragIndex, idx + 1);
+                        }
+                        setDragIndex(null);
+                      }}
+                      className="cursor-grab active:cursor-grabbing hover:bg-black/[0.02]"
+                    >
                       <td className="px-3 py-2.5 font-bold text-xs" style={{ color: themeColors.primary }}>
                         #{idx + 1}
                       </td>
