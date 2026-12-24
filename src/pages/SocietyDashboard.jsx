@@ -152,6 +152,7 @@ export default function SocietyDashboard() {
           flatNumber: u.address || "-", // Address is used as flat number for now
           address: u.address || "-",
           pincode: u.pincode || "-",
+          societyCode: u.societyCode || "",
           name: u.fullName,
           phone: u.mobileNumber,
           email: u.email,
@@ -204,7 +205,14 @@ export default function SocietyDashboard() {
   const [memberSearch, setMemberSearch] = useState("");
   const [memberStatusFilter, setMemberStatusFilter] = useState("ALL");
   const [memberPlanFilter, setMemberPlanFilter] = useState("ALL");
+  const [memberSocietyCodeFilter, setMemberSocietyCodeFilter] = useState("ALL");
   const [memberSort, setMemberSort] = useState("NEWEST");
+
+  const societyCodeOptions = useMemo(() => {
+    return Array.from(
+      new Set((members || []).map((m) => (m.societyCode || "").trim().toUpperCase()).filter(Boolean))
+    ).sort();
+  }, [members]);
 
   // filters - Workers
   const [workerSearch, setWorkerSearch] = useState("");
@@ -317,12 +325,14 @@ export default function SocietyDashboard() {
     Boolean(memberSearch.trim()) ||
     memberStatusFilter !== "ALL" ||
     memberPlanFilter !== "ALL" ||
+    memberSocietyCodeFilter !== "ALL" ||
     memberSort !== "NEWEST";
 
   const resetMemberFilters = () => {
     setMemberSearch("");
     setMemberStatusFilter("ALL");
     setMemberPlanFilter("ALL");
+    setMemberSocietyCodeFilter("ALL");
     setMemberSort("NEWEST");
   };
 
@@ -409,10 +419,17 @@ export default function SocietyDashboard() {
 
       const searchOk =
         !q ||
-        [m.name, m.flatNumber, m.phone, m.email, m.address]
+        [m.name, m.flatNumber, m.phone, m.email, m.address, m.societyCode]
           .filter(Boolean)
           .map((v) => String(v).toLowerCase())
           .some((v) => v.includes(q));
+
+      const societyCodeOk =
+        memberSocietyCodeFilter === "ALL"
+          ? true
+          : memberSocietyCodeFilter === "NONE"
+            ? !(m.societyCode || "").trim()
+            : (m.societyCode || "").trim().toUpperCase() === memberSocietyCodeFilter;
 
       // Plan filter
       let planOk = true;
@@ -437,7 +454,7 @@ export default function SocietyDashboard() {
         }
       }
 
-      return statusOk && searchOk && planOk;
+      return statusOk && searchOk && planOk && societyCodeOk;
     });
 
     // Member Sort
@@ -454,11 +471,11 @@ export default function SocietyDashboard() {
     });
 
     return list;
-  }, [members, memberSearch, memberStatusFilter, memberPlanFilter, memberSort]);
+  }, [members, memberSearch, memberStatusFilter, memberPlanFilter, memberSocietyCodeFilter, memberSort]);
 
   useEffect(() => {
     setMemberPage(1);
-  }, [memberSearch, memberStatusFilter, memberPlanFilter, memberSort]);
+  }, [memberSearch, memberStatusFilter, memberPlanFilter, memberSocietyCodeFilter, memberSort]);
 
   const paginatedMembers = useMemo(() => {
     const start = (memberPage - 1) * ITEMS_PER_PAGE;
@@ -978,12 +995,12 @@ export default function SocietyDashboard() {
 
               {/* Filters Bar */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 mb-4">
-                <div className="md:col-span-6 relative">
+                <div className="md:col-span-4 relative">
                   <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 opacity-60 text-xs" />
                   <input
                     value={memberSearch}
                     onChange={(e) => setMemberSearch(e.target.value)}
-                    placeholder="Search by name, flat no, phone, email, address..."
+                    placeholder="Search by name, flat no, phone, society code..."
                     className="w-full pl-8 pr-3 py-2 rounded-lg border text-sm"
                     style={{
                       borderColor: themeColors.border,
@@ -991,6 +1008,26 @@ export default function SocietyDashboard() {
                       color: themeColors.text,
                     }}
                   />
+                </div>
+                <div className="md:col-span-2">
+                  <select
+                    className="w-full p-2 rounded-lg border text-xs md:text-sm"
+                    style={{
+                      borderColor: themeColors.border,
+                      backgroundColor: themeColors.background,
+                      color: themeColors.text,
+                    }}
+                    value={memberSocietyCodeFilter}
+                    onChange={(e) => setMemberSocietyCodeFilter(e.target.value)}
+                  >
+                    <option value="ALL">All Society Codes</option>
+                    <option value="NONE">No Society Code</option>
+                    {societyCodeOptions.map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div className="md:col-span-2">
                   <select
