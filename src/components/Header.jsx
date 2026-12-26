@@ -1,7 +1,9 @@
 // src/components/Header.jsx
 import { memo, useState, useEffect } from "react";
+import { toast } from "sonner";
 import { useTheme } from "../context/ThemeContext";
 import { useFont } from "../context/FontContext";
+import { updateMyAdminCredentialsApi } from "../apis/auth";
 import { 
   FaCog, 
   FaSun, 
@@ -26,6 +28,38 @@ const SettingsModal = ({
 }) => {
   // Use FontContext directly in SettingsModal
   const { currentFont, premiumFonts, changeFont, fontSizeKey, fontSizes, changeFontSize } = useFont();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newAdminId, setNewAdminId] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [updatingCreds, setUpdatingCreds] = useState(false);
+
+  const handleUpdateCredentials = async (e) => {
+    e.preventDefault();
+    if (!currentPassword) {
+      toast.error("Please enter current password");
+      return;
+    }
+    if (!newAdminId.trim() && !newPassword.trim()) {
+      toast.error("Enter new User ID or new Password");
+      return;
+    }
+    try {
+      setUpdatingCreds(true);
+      const res = await updateMyAdminCredentialsApi({
+        currentPassword,
+        newAdminId: newAdminId.trim(),
+        newPassword: newPassword.trim(),
+      });
+      toast.success(res?.message || "Credentials updated successfully!");
+      setCurrentPassword("");
+      setNewAdminId("");
+      setNewPassword("");
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to update credentials");
+    } finally {
+      setUpdatingCreds(false);
+    }
+  };
 
   // Close modal on escape key
   useEffect(() => {
@@ -265,6 +299,47 @@ const SettingsModal = ({
                 );
               })}
             </div>
+          </div>
+
+          {/* Change Login ID / Password */}
+          <div className="pt-4 border-t" style={{ borderColor: themeColors.border }}>
+            <h4 className="font-medium text-sm mb-2" style={{ color: themeColors.text }}>
+              Change Login User ID / Password
+            </h4>
+            <form onSubmit={handleUpdateCredentials} className="space-y-2">
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Current Password *"
+                className="w-full px-3 py-1.5 rounded-lg border text-xs"
+                style={{ borderColor: themeColors.border, backgroundColor: themeColors.background, color: themeColors.text }}
+              />
+              <input
+                type="text"
+                value={newAdminId}
+                onChange={(e) => setNewAdminId(e.target.value)}
+                placeholder="New User ID (optional)"
+                className="w-full px-3 py-1.5 rounded-lg border text-xs"
+                style={{ borderColor: themeColors.border, backgroundColor: themeColors.background, color: themeColors.text }}
+              />
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New Password (optional, min 6 chars)"
+                className="w-full px-3 py-1.5 rounded-lg border text-xs"
+                style={{ borderColor: themeColors.border, backgroundColor: themeColors.background, color: themeColors.text }}
+              />
+              <button
+                type="submit"
+                disabled={updatingCreds}
+                className="w-full py-1.5 rounded-lg text-xs font-semibold"
+                style={{ backgroundColor: themeColors.primary, color: themeColors.onPrimary }}
+              >
+                {updatingCreds ? "Updating..." : "Update Login Credentials"}
+              </button>
+            </form>
           </div>
         </div>
 

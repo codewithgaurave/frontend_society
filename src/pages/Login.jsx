@@ -33,6 +33,7 @@ const Login = () => {
       const res = await adminLogin({
         adminId: credentials.adminId.trim(),
         password: credentials.password,
+        panelType: "admin",
       });
 
       // Backend expected:

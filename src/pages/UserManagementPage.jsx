@@ -638,10 +638,6 @@ export default function UserManagementPage() {
       toast.error("Mobile number is required");
       return;
     }
-    if (!form.email.trim()) {
-      toast.error("Email is required");
-      return;
-    }
 
     if (mode === "create" && !form.password.trim()) {
       toast.error("Password is required for new user");
@@ -1853,7 +1849,7 @@ export default function UserManagementPage() {
                       className="block mb-1 text-xs font-semibold uppercase tracking-wide"
                       style={{ color: themeColors.text }}
                     >
-                      Email
+                      Email (Optional)
                     </label>
                     <input
                       id="email"
@@ -1861,7 +1857,7 @@ export default function UserManagementPage() {
                       type="email"
                       value={form.email}
                       onChange={handleInputChange}
-                      placeholder="rahul@example.com"
+                      placeholder="rahul@example.com (optional)"
                       className="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2 transition-all"
                       style={{
                         borderColor: themeColors.border,
@@ -1869,7 +1865,6 @@ export default function UserManagementPage() {
                         color: themeColors.text,
                       }}
                       disabled={saving}
-                      required
                     />
                   </div>
 
