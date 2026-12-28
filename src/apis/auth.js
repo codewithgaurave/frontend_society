@@ -27,3 +27,13 @@ export const updateMyAdminCredentialsApi = async ({
   });
   return data;
 };
+
+export const getUserPanelLockKeyApi = async () => {
+  const { data } = await http.get("/api/admin/user-panel-lock-key");
+  return data;
+};
+
+export const updateUserPanelLockKeyApi = async (lockKey) => {
+  const { data } = await http.put("/api/admin/user-panel-lock-key", { lockKey });
+  return data;
+};

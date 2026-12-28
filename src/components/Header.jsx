@@ -3,7 +3,11 @@ import { memo, useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useTheme } from "../context/ThemeContext";
 import { useFont } from "../context/FontContext";
-import { updateMyAdminCredentialsApi } from "../apis/auth";
+import {
+  updateMyAdminCredentialsApi,
+  getUserPanelLockKeyApi,
+  updateUserPanelLockKeyApi,
+} from "../apis/auth";
 import { 
   FaCog, 
   FaSun, 
@@ -32,6 +36,37 @@ const SettingsModal = ({
   const [newAdminId, setNewAdminId] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [updatingCreds, setUpdatingCreds] = useState(false);
+
+  const [lockKeyInput, setLockKeyInput] = useState("");
+  const [updatingLockKey, setUpdatingLockKey] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    getUserPanelLockKeyApi()
+      .then((res) => {
+        if (res?.lockKey) setLockKeyInput(res.lockKey);
+      })
+      .catch(() => {});
+  }, [isOpen]);
+
+  const handleUpdateLockKey = async (e) => {
+    e.preventDefault();
+    const trimmed = lockKeyInput.trim();
+    if (trimmed.length < 4) {
+      toast.error("Lock key must be at least 4 characters");
+      return;
+    }
+    try {
+      setUpdatingLockKey(true);
+      const res = await updateUserPanelLockKeyApi(trimmed);
+      setLockKeyInput(res?.lockKey || trimmed);
+      toast.success(res?.message || "User Panel lock key updated!");
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to update lock key");
+    } finally {
+      setUpdatingLockKey(false);
+    }
+  };
 
   const handleUpdateCredentials = async (e) => {
     e.preventDefault();
@@ -338,6 +373,34 @@ const SettingsModal = ({
                 style={{ backgroundColor: themeColors.primary, color: themeColors.onPrimary }}
               >
                 {updatingCreds ? "Updating..." : "Update Login Credentials"}
+              </button>
+            </form>
+          </div>
+
+          {/* Change User Panel Lock Key */}
+          <div className="pt-4 border-t" style={{ borderColor: themeColors.border }}>
+            <h4 className="font-medium text-sm mb-1" style={{ color: themeColors.text }}>
+              User Panel Lock Key
+            </h4>
+            <p className="text-[11px] opacity-70 mb-2" style={{ color: themeColors.text }}>
+              This key unlocks locked sections in User Panel (operator.hoodly.co.in).
+            </p>
+            <form onSubmit={handleUpdateLockKey} className="space-y-2">
+              <input
+                type="text"
+                value={lockKeyInput}
+                onChange={(e) => setLockKeyInput(e.target.value.toUpperCase())}
+                placeholder="Enter Lock Key (min 4 chars)"
+                className="w-full px-3 py-1.5 rounded-lg border text-xs uppercase tracking-wider font-semibold"
+                style={{ borderColor: themeColors.border, backgroundColor: themeColors.background, color: themeColors.text }}
+              />
+              <button
+                type="submit"
+                disabled={updatingLockKey}
+                className="w-full py-1.5 rounded-lg text-xs font-semibold"
+                style={{ backgroundColor: themeColors.primary, color: themeColors.onPrimary }}
+              >
+                {updatingLockKey ? "Saving Lock Key..." : "Update User Panel Lock Key"}
               </button>
             </form>
           </div>
